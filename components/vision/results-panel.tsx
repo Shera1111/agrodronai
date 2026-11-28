@@ -18,6 +18,7 @@ export function ResultsPanel({
   summary,
   loading,
   error,
+  hasAnalysis = false,
 }: {
   active: string | null
   onHover: (id: string | null) => void
@@ -26,6 +27,7 @@ export function ResultsPanel({
   summary?: string | AnalysisSummary
   loading?: boolean
   error?: string | null
+  hasAnalysis?: boolean
 }) {
   const summaryText = typeof summary === 'string' ? summary : undefined
   const summaryStats = summary && typeof summary === 'object' ? summary : undefined
@@ -37,7 +39,7 @@ export function ResultsPanel({
           <h2 className="text-sm font-semibold text-foreground">AI Detection Results</h2>
         </div>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          {detections.length} objects detected
+          {hasAnalysis ? `${detections.length} objects detected` : 'No analysis yet'}
           {cropType ? ` · crop: ${cropType}` : ''} · YOLOv8n, custom-trained
         </p>
         {summaryText && (
@@ -96,7 +98,7 @@ export function ResultsPanel({
           </div>
         )}
 
-        {!loading && !error && detections.length === 0 && (
+        {hasAnalysis && !loading && !error && detections.length === 0 && (
           <div className="flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm text-foreground">
             <Info className="h-4 w-4 shrink-0 text-primary" />
             The model found no weeds in this image. This does not guarantee the field is weed-free.
@@ -160,11 +162,6 @@ export function ResultsPanel({
         })}
       </div>
 
-      <div className="border-t border-border p-4">
-        <button className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:opacity-90">
-          Generate Treatment Plan
-        </button>
-      </div>
     </div>
   )
 }

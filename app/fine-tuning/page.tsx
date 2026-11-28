@@ -17,6 +17,10 @@ export default function FineTuningPage() {
 
   function openTraining(scenario: Scenario) {
     try {
+      if (!address.trim()) {
+        setError('Сначала вставь адрес рабочего пространства.')
+        return
+      }
       const url = new URL(address.trim())
       if (url.protocol !== 'https:' || !url.hostname) {
         throw new Error('Вставь действующий HTTPS-адрес демо.')
@@ -27,7 +31,7 @@ export default function FineTuningPage() {
       destination.searchParams.set('scenario', scenario)
       window.location.assign(destination.href)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Проверь адрес демо.')
+      setError('Проверь адрес: нужна полная ссылка, начинающаяся с https://.')
     }
   }
 

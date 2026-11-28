@@ -73,11 +73,11 @@ export function AppSidebar() {
       <div className="border-t border-border p-4">
         <div className="flex items-center gap-3 rounded-lg bg-muted px-3 py-2.5">
           <div className="flex h-9 w-9 items-center justify-center rounded-full bg-accent/15 text-sm font-semibold text-accent">
-            GR
+            AD
           </div>
           <div className="min-w-0 leading-tight">
-            <p className="truncate text-sm font-medium text-foreground">Green Ridge Farms</p>
-            <p className="truncate text-xs text-muted-foreground">Enterprise plan</p>
+            <p className="truncate text-sm font-medium text-foreground">AgroDrone AI</p>
+            <p className="truncate text-xs text-muted-foreground">Demo workspace</p>
           </div>
         </div>
       </div>

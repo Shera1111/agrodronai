@@ -89,6 +89,7 @@ export default function InspectionPage() {
           summary={data ? summarizeDetections(detections) : undefined}
           loading={isLoading}
           error={error ? (error as Error).message : null}
+          hasAnalysis={Boolean(data)}
         />
       </div>
     </main>
