@@ -6,7 +6,7 @@ import { clearAnalyses, useAnalyses } from '@/lib/store'
 
 function formatDate(iso: string) {
   try {
-    return new Date(iso).toLocaleString('en-GB', {
+    return new Date(iso).toLocaleString('ru-RU', {
       day: '2-digit',
       month: 'short',
       hour: '2-digit',
@@ -43,54 +43,54 @@ export default function DashboardPage() {
   return (
     <main>
       <PageHeader
-        title="Dashboard"
-        description="Summary of the analyses you have run in this browser."
+        title="Обзор поля"
+        description="Снимки и результаты анализа, сохранённые в этом браузере."
         actions={
           <Link
             href="/inspection"
             className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
           >
-            Analyze a photo
+            Анализировать фото
           </Link>
         }
       />
 
       <div className="space-y-6 p-6 lg:p-8">
         {!ready ? (
-          <p className="text-sm text-muted-foreground">Loading…</p>
+          <p className="text-sm text-muted-foreground">Загрузка…</p>
         ) : records.length === 0 ? (
           <div className="rounded-xl border border-border bg-card p-8 text-center">
-            <p className="text-sm font-medium text-foreground">No analyses yet</p>
+            <p className="text-sm font-medium text-foreground">Пока нет обработанных снимков</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              Upload a drone photo on the Inspection page. Every result is saved here automatically.
+              Открой фотографию поля или запусти пример. После анализа здесь появятся число находок и история проверок.
             </p>
             <Link
               href="/inspection"
               className="mt-4 inline-block rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
             >
-              Go to Inspection
+              Открыть анализ снимка
             </Link>
           </div>
         ) : (
           <>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <StatCard label="Images analyzed" value={String(records.length)} />
-              <StatCard label="Weeds detected" value={String(totalWeeds)} hint="Total boxes found by the model" />
+              <StatCard label="Снимков обработано" value={String(records.length)} />
+              <StatCard label="Рамок найдено" value={String(totalWeeds)} hint="Все кандидаты, отмеченные моделью" />
               <StatCard
-                label="Average confidence"
+                label="Средняя уверенность"
                 value={withWeeds.length ? `${avgConfidence}%` : '—'}
-                hint="Over images with detections"
+                hint="По снимкам с находками"
               />
               <StatCard
-                label="High-confidence detections"
+                label="Уверенные находки"
                 value={String(strong)}
-                hint="Confidence of 60% or more"
+                hint="Уверенность от 60%"
               />
             </div>
 
             <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
               <div className="rounded-xl border border-border bg-card p-4">
-                <h2 className="text-sm font-semibold text-foreground">Weeds per image (latest 10)</h2>
+                <h2 className="text-sm font-semibold text-foreground">Рамки на последних 10 снимках</h2>
                 <div className="mt-4 flex h-40 items-end gap-2">
                   {recent.map((r) => (
                     <div key={r.id} className="flex min-w-0 flex-1 flex-col items-center gap-1">
@@ -106,32 +106,32 @@ export default function DashboardPage() {
               </div>
 
               <div className="rounded-xl border border-border bg-card p-4">
-                <h2 className="text-sm font-semibold text-foreground">Latest analyses</h2>
+                <h2 className="text-sm font-semibold text-foreground">Недавние проверки</h2>
                 <ul className="mt-3 space-y-2">
                   {records.slice(0, 5).map((r) => (
                     <li key={r.id} className="rounded-lg bg-muted px-3 py-2">
                       <p className="truncate text-xs font-medium text-foreground">{r.fileName}</p>
                       <p className="text-[11px] text-muted-foreground">
-                        {formatDate(r.analyzedAt)} · {r.weeds} weeds
+                        {formatDate(r.analyzedAt)} · рамок: {r.weeds}
                       </p>
                     </li>
                   ))}
                 </ul>
                 <Link href="/reports" className="mt-3 inline-block text-xs font-medium text-primary hover:underline">
-                  All reports
+                  Все отчёты
                 </Link>
               </div>
             </div>
 
             <div className="flex items-center justify-between gap-4 text-xs text-muted-foreground">
-              <p>Results are stored in this browser only, not in a database.</p>
+              <p>История проверок хранится в этом браузере.</p>
               <button
                 onClick={() => {
-                  if (window.confirm('Delete all saved analyses from this browser?')) clearAnalyses()
+                  if (window.confirm('Удалить все сохранённые анализы из этого браузера?')) clearAnalyses()
                 }}
                 className="rounded-md border border-border px-3 py-1.5 font-medium text-foreground hover:bg-muted"
               >
-                Clear saved results
+                Очистить историю
               </button>
             </div>
           </>

@@ -10,6 +10,12 @@ const FILE_EXTENSIONS: Record<string, string> = {
 }
 
 export async function POST(request: Request) {
+  if (request.headers.get('sec-fetch-site') === 'cross-site') {
+    return NextResponse.json({ error: 'Open the upload page on AgroDrone AI.' }, { status: 403 })
+  }
+  if (Number(request.headers.get('content-length')) > MAX_UPLOAD_BYTES + 64 * 1024) {
+    return NextResponse.json({ error: 'Image exceeds the archive limit.' }, { status: 413 })
+  }
   if (!process.env.BLOB_READ_WRITE_TOKEN) {
     return NextResponse.json(
       { error: 'Blob storage is not configured for this deployment.' },
@@ -44,6 +50,12 @@ export async function POST(request: Request) {
   }
 
   try {
+    const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer())
+    const starts = (signature: number[], at = 0) => signature.every((value, i) => bytes[at + i] === value)
+    const valid = file.type === 'image/jpeg' ? starts([255,216,255])
+      : file.type === 'image/png' ? starts([137,80,78,71,13,10,26,10])
+      : starts([82,73,70,70]) && starts([87,69,66,80], 8)
+    if (!valid) return NextResponse.json({ error: 'Image contents do not match the selected format.' }, { status: 415 })
     const pathname = `drone-uploads/${crypto.randomUUID()}.${FILE_EXTENSIONS[file.type]}`
     const blob = await put(pathname, file, {
       access: 'private',

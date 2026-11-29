@@ -9,7 +9,7 @@ import './globals.css'
 export const metadata: Metadata = {
   title: 'Agro-Drone AI — Precision Crop Intelligence',
   description:
-    'AI-powered agricultural drone platform for crop health analysis, weed and disease detection, and custom model fine-tuning.',
+    'AgroDrone AI — анализ снимков поля, поиск сорняков и дообучение модели для местных условий.',
   generator: 'v0.app',
   icons: {
     icon: [

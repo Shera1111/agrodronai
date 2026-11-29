@@ -23,7 +23,7 @@ function buildGrid(r: AnalysisRecord) {
 
 function formatDate(iso: string) {
   try {
-    return new Date(iso).toLocaleString('en-GB', {
+    return new Date(iso).toLocaleString('ru-RU', {
       day: '2-digit',
       month: 'short',
       hour: '2-digit',
@@ -78,32 +78,32 @@ export default function MapsPage() {
   return (
     <main>
       <PageHeader
-        title="Field Maps"
-        description="Weed density and spot-spraying zones built from your saved analyses."
+        title="Карта находок"
+        description="Плотность находок по участкам снимка. Координаты в пикселях исходного изображения."
         actions={
           <Link
             href="/inspection"
             className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
           >
-            Analyze a photo
+            Анализировать снимок
           </Link>
         }
       />
 
       <div className="p-6 lg:p-8">
         {!ready ? (
-          <p className="text-sm text-muted-foreground">Loading…</p>
+          <p className="text-sm text-muted-foreground">Загрузка…</p>
         ) : !record || !grid ? (
           <div className="rounded-xl border border-border bg-card p-8 text-center">
-            <p className="text-sm font-medium text-foreground">No analyses yet</p>
+            <p className="text-sm font-medium text-foreground">Пока нет обработанных снимков</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              Analyze a photo on the Inspection page and its weed map appears here.
+              Анализировать снимок on the Inspection page and its weed map appears here.
             </p>
             <Link
               href="/inspection"
               className="mt-4 inline-block rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
             >
-              Go to Inspection
+              Открыть анализ снимка
             </Link>
           </div>
         ) : (
@@ -113,6 +113,7 @@ export default function MapsPage() {
                 className="relative w-full overflow-hidden rounded-lg border border-border"
                 style={{ aspectRatio: `${record.width} / ${record.height}`, backgroundColor: '#0f2a1d' }}
               >
+                {record.thumbnail && <img src={record.thumbnail} alt="Исходный снимок поля под картой находок" className="absolute inset-0 h-full w-full" />}
                 <div
                   className="absolute inset-0 grid"
                   style={{
@@ -123,7 +124,7 @@ export default function MapsPage() {
                   {grid.counts.map((c, i) => (
                     <div
                       key={i}
-                      title={c ? `${c} weeds in this cell` : undefined}
+                      title={c ? `${c} находок в ячейке` : undefined}
                       style={{
                         border: '1px solid rgba(255,255,255,0.06)',
                         backgroundColor:
@@ -155,15 +156,15 @@ export default function MapsPage() {
               <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
                 <span className="flex items-center gap-1.5">
                   <span className="inline-block h-3 w-3 rounded-sm" style={{ backgroundColor: 'rgba(239,68,68,0.6)' }} />
-                  Spray zone ({threshold}+ weeds)
+                  Проверить участок (рамок от {threshold})
                 </span>
                 <span className="flex items-center gap-1.5">
                   <span className="inline-block h-3 w-3 rounded-sm" style={{ backgroundColor: 'rgba(250,204,21,0.35)' }} />
-                  Some weeds, below threshold
+                  Есть находки ниже порога
                 </span>
                 <span className="flex items-center gap-1.5">
                   <span className="inline-block h-3 w-3 rounded-sm border border-white/80" style={{ backgroundColor: '#0f2a1d' }} />
-                  Detected weed box
+                  Рамка модели
                 </span>
               </div>
             </div>
@@ -171,7 +172,7 @@ export default function MapsPage() {
             <div className="space-y-4">
               <div className="rounded-xl border border-border bg-card p-4">
                 <label className="text-xs font-medium text-muted-foreground" htmlFor="analysis">
-                  Analysis
+                  Снимок
                 </label>
                 <select
                   id="analysis"
@@ -187,7 +188,7 @@ export default function MapsPage() {
                 </select>
 
                 <label className="mt-4 block text-xs font-medium text-muted-foreground" htmlFor="threshold">
-                  Spray zone threshold (weeds per cell)
+                  Минимум находок в ячейке
                 </label>
                 <select
                   id="threshold"
@@ -197,37 +198,36 @@ export default function MapsPage() {
                 >
                   {[1, 2, 3, 5].map((t) => (
                     <option key={t} value={t}>
-                      {t} or more
+                      {t} и более
                     </option>
                   ))}
                 </select>
 
                 <label className="mt-4 flex items-center gap-2 text-sm text-foreground">
                   <input type="checkbox" checked={showBoxes} onChange={(e) => setShowBoxes(e.target.checked)} />
-                  Show detected boxes
+                  Показать рамки
                 </label>
               </div>
 
               <div className="rounded-xl border border-border bg-card p-4">
-                <p className="text-xs font-medium text-muted-foreground">Weeds detected</p>
+                <p className="text-xs font-medium text-muted-foreground">Рамки модели</p>
                 <p className="mt-1 text-2xl font-semibold text-foreground">{record.weeds}</p>
-                <p className="mt-3 text-xs font-medium text-muted-foreground">Area flagged for spot-spraying</p>
+                <p className="mt-3 text-xs font-medium text-muted-foreground">Доля ячеек для осмотра</p>
                 <p className="mt-1 text-2xl font-semibold text-foreground">{share}%</p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {flagged} of {total} cells. Blanket spraying would cover 100% of the image.
+                  {flagged} из {total} ячеек снимка достигли выбранного порога.
                 </p>
                 <button
                   onClick={() => downloadZones(record, grid.rows, grid.counts, threshold)}
                   disabled={flagged === 0}
                   className="mt-4 w-full rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
                 >
-                  Export spray zones (CSV)
+                  Скачать координаты зон (CSV)
                 </button>
               </div>
 
               <p className="text-xs leading-relaxed text-muted-foreground">
-                The map is built from the weeds the model found. The model misses some weeds, so treat the zones as an
-                estimate, not a guarantee. Results are stored in this browser only.
+                Осмотри отмеченные участки перед обработкой. Снимок может содержать пропущенные растения.
               </p>
             </div>
           </div>

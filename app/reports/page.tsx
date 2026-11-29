@@ -8,7 +8,8 @@ type Cell = string | number
 
 // Разделитель точка с запятой: так CSV корректно открывается в Excel с русскими настройками.
 function csvCell(value: Cell): string {
-  const s = String(value)
+  const raw=String(value)
+  const s=typeof value==='string' && /^[\s]*[=+@-]/.test(raw) ? "'"+raw : raw
   return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
 
@@ -27,7 +28,7 @@ function downloadCsv(fileName: string, rows: Cell[][]) {
 
 function formatDate(iso: string) {
   try {
-    return new Date(iso).toLocaleString('en-GB', {
+    return new Date(iso).toLocaleString('ru-RU', {
       day: '2-digit',
       month: 'short',
       year: 'numeric',
@@ -41,7 +42,7 @@ function formatDate(iso: string) {
 
 function exportSummary(records: AnalysisRecord[]) {
   downloadCsv('agro-drone-reports.csv', [
-    ['Date', 'File', 'Width px', 'Height px', 'Weeds', 'Max confidence %', 'Average confidence %'],
+    ['Date', 'File', 'Width px', 'Height px', 'Weeds', 'Max confidence %', 'Average confidence %','Model','Confidence threshold %','Engine','Tiles'],
     ...records.map((r) => [
       r.analyzedAt,
       r.fileName,
@@ -50,6 +51,7 @@ function exportSummary(records: AnalysisRecord[]) {
       r.weeds,
       r.maxConfidence,
       r.avgConfidence,
+      r.settings?.model??'',r.settings?Math.round(r.settings.threshold*100):'',r.settings?.engine??'',r.settings?.tiles??'',
     ]),
   ])
 }
@@ -78,8 +80,8 @@ export default function ReportsPage() {
   return (
     <main>
       <PageHeader
-        title="Reports"
-        description="History of analyses saved in this browser."
+        title="Отчёты"
+        description="Проверки, сохранённые в этом браузере."
         actions={
           <div className="flex flex-wrap gap-2">
             <button
@@ -87,14 +89,14 @@ export default function ReportsPage() {
               disabled={records.length === 0}
               className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50"
             >
-              Export summary (CSV)
+              Скачать сводку (CSV)
             </button>
             <button
               onClick={() => exportDetections(records)}
               disabled={records.length === 0}
               className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
             >
-              Export all detections (CSV)
+              Скачать рамки (CSV)
             </button>
           </div>
         }
@@ -102,18 +104,18 @@ export default function ReportsPage() {
 
       <div className="p-6 lg:p-8">
         {!ready ? (
-          <p className="text-sm text-muted-foreground">Loading…</p>
+          <p className="text-sm text-muted-foreground">Загрузка…</p>
         ) : records.length === 0 ? (
           <div className="rounded-xl border border-border bg-card p-8 text-center">
-            <p className="text-sm font-medium text-foreground">No reports yet</p>
+            <p className="text-sm font-medium text-foreground">Пока нет отчётов</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              Each analysis you run on the Inspection page appears here.
+              Обработай снимок, чтобы сохранить настройки модели и результат.
             </p>
             <Link
               href="/inspection"
               className="mt-4 inline-block rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
             >
-              Go to Inspection
+              Открыть анализ снимка
             </Link>
           </div>
         ) : (
@@ -121,12 +123,12 @@ export default function ReportsPage() {
             <table className="w-full min-w-[720px] text-left text-sm">
               <thead className="border-b border-border bg-muted text-xs text-muted-foreground">
                 <tr>
-                  <th className="px-4 py-3 font-medium">Date</th>
-                  <th className="px-4 py-3 font-medium">File</th>
-                  <th className="px-4 py-3 font-medium">Size</th>
-                  <th className="px-4 py-3 font-medium">Weeds</th>
-                  <th className="px-4 py-3 font-medium">Max confidence</th>
-                  <th className="px-4 py-3 font-medium">Result</th>
+                  <th className="px-4 py-3 font-medium">Дата</th>
+                  <th className="px-4 py-3 font-medium">Снимок и модель</th>
+                  <th className="px-4 py-3 font-medium">Размер</th>
+                  <th className="px-4 py-3 font-medium">Рамки</th>
+                  <th className="px-4 py-3 font-medium">Макс. уверенность</th>
+                  <th className="px-4 py-3 font-medium">Результат</th>
                 </tr>
               </thead>
               <tbody>
@@ -135,6 +137,7 @@ export default function ReportsPage() {
                     <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{formatDate(r.analyzedAt)}</td>
                     <td className="max-w-[260px] truncate px-4 py-3 font-medium text-foreground" title={r.fileName}>
                       {r.fileName}
+                      {r.settings&&<p className="mt-1 text-xs font-normal text-muted-foreground">{r.settings.model} · {Math.round(r.settings.threshold*100)}% · плиток {r.settings.tiles}</p>}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
                       {r.width}×{r.height}
@@ -149,7 +152,7 @@ export default function ReportsPage() {
                             : 'rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground'
                         }
                       >
-                        {r.weeds ? 'Weeds detected' : 'No weeds detected'}
+                        {r.weeds ? 'Есть находки' : 'Нет находок'}
                       </span>
                     </td>
                   </tr>
@@ -159,7 +162,7 @@ export default function ReportsPage() {
           </div>
         )}
         <p className="mt-3 text-xs text-muted-foreground">
-          Reports are stored in this browser only. Coordinates in the detections file are in pixels of the original image.
+          Координаты рамок в CSV даны в пикселях исходного снимка.
         </p>
       </div>
     </main>

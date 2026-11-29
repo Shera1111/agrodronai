@@ -24,6 +24,8 @@ export type AnalysisRecord = {
   high: number
   medium: number
   low: number
+  thumbnail?: string
+  settings?: { model:string; threshold:number; engine:string; tiles:number }
   detections: StoredDetection[]
 }
 
@@ -42,14 +44,18 @@ export function loadAnalyses(): AnalysisRecord[] {
   }
 }
 
-export function saveAnalysis(record: AnalysisRecord): void {
+export function saveAnalysis(record: AnalysisRecord): boolean {
+  const next = [record, ...loadAnalyses()].slice(0, MAX_RECORDS)
   try {
-    const next = [record, ...loadAnalyses()].slice(0, MAX_RECORDS)
     window.localStorage.setItem(KEY, JSON.stringify(next))
-    window.dispatchEvent(new Event(EVENT))
   } catch {
-    // Хранилище может быть недоступно или переполнено: тогда просто не сохраняем.
+    // Preserve measurements if a thumbnail pushes the browser past its quota.
+    try {
+      window.localStorage.setItem(KEY, JSON.stringify(next.map(({thumbnail, ...row}) => row)))
+    } catch { return false }
   }
+  window.dispatchEvent(new Event(EVENT))
+  return true
 }
 
 export function clearAnalyses(): void {
@@ -66,11 +72,13 @@ export function buildRecord(
   width: number,
   height: number,
   list: Detection[],
+  settings?: AnalysisRecord['settings'],
 ): AnalysisRecord {
   const conf = list.map((d) => d.confidence)
   return {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     fileName,
+    settings,
     analyzedAt: new Date().toISOString(),
     width,
     height,

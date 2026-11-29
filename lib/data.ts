@@ -177,6 +177,7 @@ export type YoloDetection = {
 }
 
 export type YoloResponse = {
+  tiles?: number
   detections: YoloDetection[]
   detections_count: number
   image_size: { width: number; height: number }
@@ -197,7 +198,7 @@ export function mapYoloToDetections(res: YoloResponse): Detection[] {
       risk,
       recommendation:
         risk === 'high'
-          ? 'Weeds confirmed with high confidence. Plan spot-spraying of this zone.'
+          ? 'Inspect the marked plant in the field before choosing a treatment.'
           : 'Possible weeds. Verify on the ground before treatment.',
       box: {
         left: (d.box.x_min / width) * 100,

@@ -7,17 +7,18 @@ import {
   ScanEye,
   Map,
   Brain,
-  FileBarChart,
+  FlaskConical, FileBarChart,
   Leaf,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const navItems = [
-  { href: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/inspection', label: 'Drone Inspection', icon: ScanEye, hint: 'AI Vision' },
-  { href: '/maps', label: 'Field Maps', icon: Map },
-  { href: '/fine-tuning', label: 'Custom AI Fine-Tuning', icon: Brain },
-  { href: '/reports', label: 'Reports', icon: FileBarChart },
+  { href: '/', label: 'Обзор', icon: LayoutDashboard },
+  { href: '/inspection', label: 'Анализ снимка', icon: ScanEye, hint: 'AI Vision' },
+  { href: '/maps', label: 'Карты полей', icon: Map },
+  { href: '/fine-tuning', label: 'Дообучение', icon: Brain },
+  { href: '/experiments', label: 'Эксперименты', icon: FlaskConical },
+  { href: '/reports', label: 'Отчёты', icon: FileBarChart },
 ]
 
 export function AppSidebar() {

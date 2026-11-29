@@ -2,15 +2,16 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { LayoutDashboard, ScanEye, Map, Brain, FileBarChart, Leaf } from 'lucide-react'
+import { LayoutDashboard, ScanEye, Map, Brain, FlaskConical, FileBarChart, Leaf } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const navItems = [
-  { href: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/inspection', label: 'Inspection', icon: ScanEye },
-  { href: '/maps', label: 'Maps', icon: Map },
-  { href: '/fine-tuning', label: 'Fine-Tuning', icon: Brain },
-  { href: '/reports', label: 'Reports', icon: FileBarChart },
+  { href: '/', label: 'Обзор', icon: LayoutDashboard },
+  { href: '/inspection', label: 'Анализ', icon: ScanEye },
+  { href: '/maps', label: 'Карты', icon: Map },
+  { href: '/fine-tuning', label: 'Дообучение', icon: Brain },
+  { href: '/experiments', label: 'Эксперименты', icon: FlaskConical },
+  { href: '/reports', label: 'Отчёты', icon: FileBarChart },
 ]
 
 export function MobileNav() {

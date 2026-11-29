@@ -1,79 +1,77 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Upload, Loader2, Check } from 'lucide-react'
+import { Upload } from 'lucide-react'
 
 export function UploadButton({
   onFileSelected,
 }: {
-  onFileSelected?: (fileName: string, previewUrl: string, file: File, pathname: string) => void
+  onFileSelected: (file: File) => void
 }) {
-  const inputRef = useRef<HTMLInputElement>(null)
-  const [state, setState] = useState<'idle' | 'uploading' | 'done'>('idle')
-  const [error, setError] = useState<string | null>(null)
-
-  async function handleFiles(files: FileList | null) {
-    const file = files?.[0]
-    if (!file) return
-
-    setError(null)
-    setState('uploading')
-
+  const input = useRef<HTMLInputElement>(null)
+  const pending = useRef<AbortController | null>(null)
+  const [archive,setArchive]=useState(true)
+  const [status, setStatus] = useState('')
+  useEffect(() => () => pending.current?.abort(), [])
+  async function select(file: File) {
+    pending.current?.abort()
+    if (
+      !['image/png', 'image/jpeg', 'image/webp'].includes(file.type) ||
+      !file.size ||
+      file.size > 32 * 1024 * 1024
+    ) {
+      setStatus('Выбери JPEG, PNG или WebP до 32 МБ.')
+      return
+    }
+    onFileSelected(file)
+    if(!archive){setStatus('');return}
+    if (file.size > 4 * 1024 * 1024) {
+      setStatus('Файл больше 4 МБ. Доступен анализ без архивной копии.')
+      return
+    }
+    const c = new AbortController()
+    pending.current = c
+    setStatus('Сохранение копии…')
     try {
-      const formData = new FormData()
-      formData.append('file', file)
-      const response = await fetch('/api/blob-upload', {
+      const data = new FormData()
+      data.append('file', file)
+      const r = await fetch('/api/blob-upload', {
         method: 'POST',
-        body: formData,
+        body: data,
+        signal: c.signal,
       })
-      const result = await response.json()
-
-      if (!response.ok) {
-        throw new Error(result.error ?? 'Could not upload the image.')
-      }
-
-      setState('done')
-      onFileSelected?.(file.name, URL.createObjectURL(file), file, result.pathname)
-      window.setTimeout(() => setState('idle'), 2500)
-    } catch (cause) {
-      setState('idle')
-      setError(cause instanceof Error ? cause.message : 'Could not upload the image.')
-    } finally {
-      if (inputRef.current) inputRef.current.value = ''
+      if (!r.ok) throw Error()
+      setStatus('Копия снимка сохранена.')
+    } catch {
+      if (!c.signal.aborted)
+        setStatus('Архивная копия не сохранилась. Анализ доступен.')
     }
   }
-
   return (
-    <div className="flex flex-col items-start gap-1">
+    <div className="flex flex-col gap-1">
       <input
-        ref={inputRef}
+        ref={input}
+        aria-label="Выбрать снимок"
         type="file"
-        accept="image/jpeg,image/png,image/webp"
-        aria-label="Select a drone image"
+        accept="image/png,image/jpeg,image/webp"
         className="sr-only"
-        onChange={(event) => void handleFiles(event.target.files)}
+        onChange={(e) => {
+          const f = e.target.files?.[0]
+          e.target.value = ''
+          if (f) void select(f)
+        }}
       />
-      <Button
-        onClick={() => inputRef.current?.click()}
-        disabled={state === 'uploading'}
-        className="gap-2"
-      >
-        {state === 'uploading' ? (
-          <>
-            <Loader2 className="h-4 w-4 animate-spin" /> Saving to Blob…
-          </>
-        ) : state === 'done' ? (
-          <>
-            <Check className="h-4 w-4" /> Saved to Blob
-          </>
-        ) : (
-          <>
-            <Upload className="h-4 w-4" /> Upload New Drone Photo
-          </>
-        )}
+      <Button onClick={() => input.current?.click()}>
+        <Upload className="mr-2 h-4 w-4" />
+        Загрузить фото
       </Button>
-      {error && <p role="alert" className="max-w-64 text-xs text-destructive">{error}</p>}
+      <label className="flex items-center gap-2 text-xs text-muted-foreground"><input type="checkbox" checked={archive} onChange={e=>setArchive(e.target.checked)}/>Копия в приватном облаке (до 4 МБ)</label>
+      {status && (
+        <p role="status" className="max-w-64 text-xs text-muted-foreground">
+          {status}
+        </p>
+      )}
     </div>
   )
 }
