@@ -21,6 +21,7 @@ const button =
   'rounded-md border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-45'
 export default function InspectionPage() {
   const router = useRouter()
+  const [ready, setReady] = useState(false)
   const [model, setModel] = useState('field-v1')
   const [versions, setVersions] = useState<Version[]>([])
   const adapter = versions.find((v) => v.id === model)
@@ -28,7 +29,9 @@ export default function InspectionPage() {
     ? versionName(adapter)
     : model === 'potato-v2'
       ? 'Картофель'
-      : 'Полевая'
+      : model === 'cotton-v2'
+        ? 'Хлопок'
+        : 'Полевая'
   const [file, setFile] = useState<File | null>(null),
     [url, setUrl] = useState('')
   const [result, setResult] = useState<YoloResponse | null>(null),
@@ -40,6 +43,7 @@ export default function InspectionPage() {
     [device, setDevice] = useState(true)
   const controller = useRef<AbortController | null>(null)
   useEffect(() => {
+    setReady(true)
     setDevice(
       typeof OffscreenCanvas !== 'undefined' && typeof Worker !== 'undefined',
     )
@@ -55,6 +59,8 @@ export default function InspectionPage() {
       .catch(() => {})
     if (new URLSearchParams(window.location.search).get('model') === 'potato')
       setModel('potato-v2')
+    if (new URLSearchParams(window.location.search).get('model') === 'cotton')
+      setModel('cotton-v2')
     return () => controller.current?.abort()
   }, [])
   useEffect(
@@ -78,12 +84,12 @@ export default function InspectionPage() {
     try {
       const photo = await createImageBitmap(selected)
       const { width, height } = photo
-      const scale=Math.min(1,400/Math.max(width,height))
-      const thumb=document.createElement('canvas')
-      thumb.width=Math.max(1,Math.round(width*scale))
-      thumb.height=Math.max(1,Math.round(height*scale))
-      thumb.getContext('2d')?.drawImage(photo,0,0,thumb.width,thumb.height)
-      const thumbnail=thumb.toDataURL('image/jpeg',.65)
+      const scale = Math.min(1, 400 / Math.max(width, height))
+      const thumb = document.createElement('canvas')
+      thumb.width = Math.max(1, Math.round(width * scale))
+      thumb.height = Math.max(1, Math.round(height * scale))
+      thumb.getContext('2d')?.drawImage(photo, 0, 0, thumb.width, thumb.height)
+      const thumbnail = thumb.toDataURL('image/jpeg', 0.65)
       photo.close()
       c.signal.throwIfAborted()
       if (width * height > 45_000_000)
@@ -138,18 +144,23 @@ export default function InspectionPage() {
           ' · порог ' +
           Math.round(threshold * 100) +
           '% · ' +
-          (data.tiles ?? 1) +
-          ' плиток',
+          'плиток: ' +
+          (data.tiles ?? 1),
       )
-      const record=buildRecord(
-          selected.name,
-          data.image_size.width,
-          data.image_size.height,
-          mapYoloToDetections(data),
-          { model: modelLabel, threshold, engine, tiles: data.tiles ?? 1 },
+      const record = buildRecord(
+        selected.name,
+        data.image_size.width,
+        data.image_size.height,
+        mapYoloToDetections(data),
+        { model: modelLabel, threshold, engine, tiles: data.tiles ?? 1 },
       )
-      record.thumbnail=thumbnail
-      if(!saveAnalysis(record))setStatus(previous=>previous+' · История браузера заполнена, результат виден только здесь.')
+      record.thumbnail = thumbnail
+      if (!saveAnalysis(record))
+        setStatus(
+          (previous) =>
+            previous +
+            ' · История браузера заполнена, результат виден только здесь.',
+        )
     } catch (cause) {
       if (controller.current !== c) return
       setStatus(c.signal.aborted ? 'Анализ остановлен.' : '')
@@ -219,7 +230,7 @@ export default function InspectionPage() {
       />
       <div className="space-y-4 p-5 lg:p-8">
         <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-4">
-          <button disabled={busy} className={button} onClick={sample}>
+          <button disabled={busy || !ready} className={button} onClick={sample}>
             Анализировать пример поля
           </button>
           <label className="flex items-center gap-2 text-sm">
@@ -232,6 +243,7 @@ export default function InspectionPage() {
               onChange={(e) => setModel(e.target.value)}
             >
               <option value="field-v1">Полевая</option>
+              <option value="cotton-v2">Хлопок · меньше рамок</option>
               <option value="potato-v2">Картофель · опытная</option>
               {versions.length > 0 && (
                 <optgroup label="Мои версии">

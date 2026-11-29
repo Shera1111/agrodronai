@@ -32,7 +32,7 @@ export function AppSidebar() {
         </div>
         <div className="leading-tight">
           <p className="text-sm font-semibold text-sidebar-foreground">Agro-Drone AI</p>
-          <p className="text-xs text-muted-foreground">Crop Intelligence</p>
+          <p className="text-xs text-muted-foreground">Анализ полей</p>
         </div>
       </div>
 
@@ -78,7 +78,7 @@ export function AppSidebar() {
           </div>
           <div className="min-w-0 leading-tight">
             <p className="truncate text-sm font-medium text-foreground">AgroDrone AI</p>
-            <p className="truncate text-xs text-muted-foreground">Demo workspace</p>
+            <p className="truncate text-xs text-muted-foreground">Рабочая область</p>
           </div>
         </div>
       </div>

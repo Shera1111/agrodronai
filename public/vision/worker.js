@@ -201,6 +201,7 @@ async function frameFor(blob) {
 }
 const progress = (text) => postMessage({ progress: text })
 async function train(samples, scenario) {
+  await getSession()
   const examples = [],
     train = samples.filter((s) => s.split === 'train'),
     valid = samples.filter((s) => s.split === 'valid')
@@ -290,6 +291,7 @@ function origins(length) {
   return out
 }
 async function inspect({ file, layers, conf, tile, model = 'field-v1' }) {
+  await getSession(model)
   const bitmap = await createImageBitmap(file)
   try {
     const { width, height } = bitmap
@@ -343,7 +345,9 @@ async function inspect({ file, layers, conf, tile, model = 'field-v1' }) {
 }
 self.onmessage = async ({ data }) => {
   try {
-    progress('Загрузка детектора…')
+    progress(
+      'Загрузка детектора и запуск вычислений. При первом открытии требуется около 24 МБ.',
+    )
     const result =
       data.type === 'train'
         ? await train(data.samples, data.scenario)

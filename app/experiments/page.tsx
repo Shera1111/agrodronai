@@ -96,6 +96,93 @@ export default function Experiments() {
             Проверить опытную картофельную модель на снимке
           </Link>
         </section>
+        <section className="space-y-3 rounded-xl border bg-card p-5">
+          <h2 className="text-xl font-semibold">
+            Хлопок · модель для сокращения ложных рамок
+          </h2>
+          <p className="text-sm">
+            243 фрагмента из 65 исходных снимков для обучения, 12 эпох. Обе
+            модели проверены на одних и тех же полных кадрах при пороге 25%.
+          </p>
+          {(['check', 'july'] as const).map((g) => (
+            <div key={g}>
+              <h3 className="mt-4 font-semibold">
+                {g === 'check'
+                  ? 'Май · 4 контрольных кадра, 264 сорняка'
+                  : 'Июль · 6 контрольных кадров, 19 сорняков'}
+              </h3>
+              <Table
+                rows={[
+                  { name: 'Полевая', counts: data.cotton.groups[g].before },
+                  { name: 'Хлопок', counts: data.cotton.groups[g].after },
+                ]}
+              />
+            </div>
+          ))}
+          <p className="text-sm text-muted-foreground">
+            Новая версия отмечает меньше ложных кандидатов, но пропускает больше
+            сорняков в обеих сериях.{' '}
+            <a className="underline" href={authors[0][1]}>
+              Снимки Das и соавторов
+            </a>
+            .
+          </p>
+          <Link
+            className="inline-block text-sm text-primary underline"
+            href="/inspection?model=cotton"
+          >
+            Попробовать хлопковую модель
+          </Link>
+        </section>
+        <section className="space-y-3 rounded-xl border bg-card p-5">
+          <h2 className="text-xl font-semibold">
+            Вьюнок · опыт с разметкой по пикселям
+          </h2>
+          <p className="text-sm">
+            16 обучающих и 5 проверочных снимков. По проверочной группе
+            подобраны момент остановки и порог маски. Итоговый тест — 8
+            отдельных снимков одного греческого поля. Качество рамок измерено
+            при IoU ≥ 0,5.
+          </p>
+          <Table
+            rows={[
+              { name: 'Прежняя версия YOLO', counts: [0, 0, 16] },
+              {
+                name: 'YOLO, обучение полным кадром',
+                counts: [
+                  data.bindweed_fullframe.test.matched,
+                  data.bindweed_fullframe.test.extra,
+                  data.bindweed_fullframe.test.missed,
+                ],
+              },
+              {
+                name: 'Модель по пиксельной разметке',
+                counts: data.bindweed_mask.test,
+              },
+            ]}
+          />
+          <p className="text-sm text-muted-foreground">
+            Появились первые три верные находки. 57 лишних рамок пока
+            ограничивают применение. Это отдельный эксперимент с масками.
+            Публичное дообучение по рамкам проверяется в рабочей области.
+          </p>
+          <figure className="max-w-xl">
+            <img
+              src="/vision/bindweed-mask-test.jpg"
+              loading="lazy"
+              className="w-full rounded-md"
+              alt="Первый тестовый кадр с отмеченными совпадениями, лишними рамками и пропусками"
+            />
+            <figcaption className="mt-1 text-xs text-muted-foreground">
+              Первый тестовый кадр {data.bindweed_mask.example.image}: 0
+              совпадений, 7 лишних рамок, 2 пропуска.{' '}
+              <a href={authors[2][1]} className="underline">
+                CoFly-WeedDB · CC BY 4.0
+              </a>
+              .
+            </figcaption>
+          </figure>
+        </section>
         {data.experiments.map((e, i) => (
           <section
             key={e.key}

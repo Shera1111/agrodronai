@@ -99,9 +99,11 @@ function Workspace({ group, scenario }: { group: string; scenario: Scenario }) {
     [error, setError] = useState('')
   const [versionId, setVersionId] = useState(''),
     [preview, setPreview] = useState<Box[] | null>(null)
+  const [removing, setRemoving] = useState(false)
   const [draft, setDraft] = useState<Box | null>(null)
   const start = useRef<[number, number] | null>(null),
     controller = useRef<AbortController | null>(null)
+  const [loaded, setLoaded] = useState(false)
   const version = versions.find((v) => v.id === versionId) ?? versions[0]
   async function refresh() {
     setSamples(await listEntries<Sample>('samples', group))
@@ -112,11 +114,13 @@ function Workspace({ group, scenario }: { group: string; scenario: Scenario }) {
     )
   }
   useEffect(() => {
-    void refresh().catch(() =>
-      setError(
-        'Браузер запретил локальное хранение. Открой страницу в обычной вкладке.',
-      ),
-    )
+    void refresh()
+      .then(() => setLoaded(true))
+      .catch(() =>
+        setError(
+          'Браузер запретил локальное хранение. Открой страницу в обычной вкладке.',
+        ),
+      )
     return () => controller.current?.abort()
   }, [group])
   useEffect(
@@ -275,15 +279,24 @@ function Workspace({ group, scenario }: { group: string; scenario: Scenario }) {
       if (!response.ok) throw Error('Набор недоступен.')
       const entries: Pick<Sample, 'name' | 'split' | 'boxes'>[] =
         await response.json()
-      const additions = []
-      for (const [i, row] of entries.entries()) {
-        setStatus('Загрузка примеров · ' + (i + 1) + ' / ' + entries.length)
-        const r = await fetch(folder + row.name, { signal })
-        if (!r.ok) throw Error('Снимок недоступен.')
-        const blob = await r.blob(),
-          id = await photoKey(group, blob)
-        if (!samples.some((s) => s.id === id))
-          additions.push({ ...row, group, id, blob })
+      const additions: Sample[] = []
+      let completed = 0
+      for (let i = 0; i < entries.length; i += 4) {
+        const batch = await Promise.all(
+          entries.slice(i, i + 4).map(async (row) => {
+            const response = await fetch(folder + row.name, { signal })
+            if (!response.ok) throw Error('Снимок недоступен.')
+            const blob = await response.blob()
+            const id = await photoKey(group, blob)
+            setStatus(
+              'Загрузка примеров · ' + ++completed + ' / ' + entries.length,
+            )
+            return { ...row, group, id, blob }
+          }),
+        )
+        additions.push(
+          ...batch.filter((row) => !samples.some((s) => s.id === row.id)),
+        )
       }
       signal.throwIfAborted()
       await writeEntries('samples', additions)
@@ -343,7 +356,11 @@ function Workspace({ group, scenario }: { group: string; scenario: Scenario }) {
         </label>
         {(scenario === 'corrections' ||
           group === 'local_weed|вьюнок полевой') && (
-          <button disabled={busy} className={button} onClick={example}>
+          <button
+            disabled={busy || !loaded}
+            className={button}
+            onClick={example}
+          >
             Загрузить размеченный пример ·{' '}
             {scenario === 'corrections' ? 'хлопок' : 'вьюнок'}
           </button>
@@ -387,7 +404,7 @@ function Workspace({ group, scenario }: { group: string; scenario: Scenario }) {
               viewBox={'0 0 ' + photo.width + ' ' + photo.height}
               preserveAspectRatio="none"
               onPointerDown={(e) => {
-                if (busy || preview) return
+                if (busy || preview || removing) return
                 start.current = point(e)
                 e.currentTarget.setPointerCapture(e.pointerId)
               }}
@@ -421,8 +438,9 @@ function Workspace({ group, scenario }: { group: string; scenario: Scenario }) {
                     strokeWidth={2}
                     vectorEffect="non-scaling-stroke"
                     fill="transparent"
-                    onClick={(e) => {
-                      if (busy || preview || !e.altKey) return
+                    onPointerDown={(e) => {
+                      if (busy || preview || (!removing && !e.altKey)) return
+                      e.stopPropagation()
                       setBoxes((prev) => prev.filter((_, j) => i !== j))
                       setChecked(false)
                     }}
@@ -439,9 +457,22 @@ function Workspace({ group, scenario }: { group: string; scenario: Scenario }) {
             <>
               <p className="text-xs text-muted-foreground">
                 Проведи от одного угла растения до другого. Чтобы удалить
-                отдельную рамку, нажми на неё с Alt.
+                отдельную рамку, включи режим удаления и коснись растения.
               </p>
               <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className={removing ? primary : button}
+                  aria-pressed={removing}
+                  disabled={busy}
+                  onClick={() => {
+                    setRemoving(!removing)
+                    start.current = null
+                    setDraft(null)
+                  }}
+                >
+                  {removing ? 'Закончить удаление' : 'Удалять рамки касанием'}
+                </button>
                 {scenario === 'corrections' && (
                   <button
                     className={button}

@@ -7,7 +7,7 @@ import { MobileNav } from '@/components/mobile-nav'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'Agro-Drone AI — Precision Crop Intelligence',
+  title: 'AgroDrone AI — анализ полей',
   description:
     'AgroDrone AI — анализ снимков поля, поиск сорняков и дообучение модели для местных условий.',
   generator: 'v0.app',
@@ -41,7 +41,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`}>
+    <html lang="ru" className={`${GeistSans.variable} ${GeistMono.variable}`}>
       <body className="antialiased">
         <div className="flex min-h-screen bg-background">
           <AppSidebar />
